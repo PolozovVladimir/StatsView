@@ -7,6 +7,10 @@ android {
     namespace = "ru.netology.statsview"
     compileSdk = 35
 
+    buildFeatures {
+        viewBinding = true
+    }
+
     defaultConfig {
         applicationId = "ru.netology.statsview"
         minSdk = 21

@@ -44,6 +44,18 @@ class StatsView @JvmOverloads constructor(
             invalidate()
         }
 
+    var progress: Float = 0f
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    var rotationAngle: Float = 0f
+        set(value) {
+            field = value
+            invalidate()
+        }
+
     private var radius = 0F
     private var center = PointF()
     private var oval = RectF()
@@ -94,15 +106,25 @@ class StatsView @JvmOverloads constructor(
             return
         }
 
+        canvas.drawText(
+            "%.2f%%".format(100f),
+            center.x,
+            center.y - verticalOffset,
+            textPaint,
+        )
+
         val proportions = data.map { it / total }
         var startAngle = -90F
         var totalDrawnAngle = 0f
         val totalAngle = 360f
 
+        canvas.save()
+        canvas.rotate(rotationAngle, center.x, center.y)
+
         if (proportions.size == 1 && proportions[0] == 1f) {
             segmentPaint.strokeCap = Paint.Cap.ROUND
             segmentPaint.color = colors.first()
-            canvas.drawCircle(center.x, center.y, radius, segmentPaint)
+            canvas.drawArc(oval, startAngle, totalAngle * progress, false, segmentPaint)
         } else {
             for (i in proportions.indices) {
                 val proportion = proportions[i]
@@ -116,39 +138,29 @@ class StatsView @JvmOverloads constructor(
                     proportion * totalAngle
                 }
 
-                if (i == proportions.lastIndex) {
-                    val startRadians = Math.toRadians(startAngle.toDouble())
-                    val startX = center.x + radius * cos(startRadians).toFloat()
-                    val startY = center.y + radius * sin(startRadians).toFloat()
-                    canvas.drawCircle(startX, startY, lineWidth / 2f, capPaint)
-                }
+                val currentAngle = angle * progress
 
-                canvas.drawArc(oval, startAngle, angle, false, segmentPaint)
+                canvas.drawArc(oval, startAngle, currentAngle, false, segmentPaint)
 
-                if (i != proportions.lastIndex) {
-                    val startRadians = Math.toRadians(startAngle.toDouble())
-                    val startX = center.x + radius * cos(startRadians).toFloat()
-                    val startY = center.y + radius * sin(startRadians).toFloat()
-                    canvas.drawCircle(startX, startY, lineWidth / 2f, capPaint)
+                val startRadians = Math.toRadians(startAngle.toDouble())
+                val startX = center.x + radius * cos(startRadians).toFloat()
+                val startY = center.y + radius * sin(startRadians).toFloat()
+                canvas.drawCircle(startX, startY, lineWidth / 2f, capPaint)
+
+                if (currentAngle > 0) {
+                    val endAngle = startAngle + currentAngle
+                    val endRadians = Math.toRadians(endAngle.toDouble())
+                    val endX = center.x + radius * cos(endRadians).toFloat()
+                    val endY = center.y + radius * sin(endRadians).toFloat()
+                    canvas.drawCircle(endX, endY, lineWidth / 2f, capPaint)
                 }
 
                 startAngle += angle
                 totalDrawnAngle += angle
             }
-
-            val endRadians = Math.toRadians(startAngle.toDouble())
-            val endX = center.x + radius * cos(endRadians).toFloat()
-            val endY = center.y + radius * sin(endRadians).toFloat()
-            capPaint.color = colors.first()
-            canvas.drawCircle(endX, endY, lineWidth / 2f, capPaint)
         }
 
-        canvas.drawText(
-            "%.2f%%".format(100f),
-            center.x,
-            center.y - verticalOffset,
-            textPaint,
-        )
+        canvas.restore()
     }
 
     private fun generateRandomColor() = Random.nextInt(0xFF000000.toInt(), 0xFFFFFFFF.toInt())
